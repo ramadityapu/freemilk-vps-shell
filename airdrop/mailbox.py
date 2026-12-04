@@ -9,6 +9,7 @@ import re
 import sys
 import time
 from email.header import decode_header
+from email.message import Message
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -44,7 +45,7 @@ def to_text(value) -> str:
     return "".join(out)
 
 
-def body_of(message: email.message.Message) -> str:
+def body_of(message: Message) -> str:
     if message.is_multipart():
         for part in message.walk():
             if part.get_content_type() == "text/plain" and "attachment" not in str(part.get("Content-Disposition")):
