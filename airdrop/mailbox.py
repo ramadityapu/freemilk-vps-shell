@@ -123,6 +123,23 @@ def emit(items, as_json: bool) -> None:
         print("-" * 60)
 
 
+def cmd_selftest(_args) -> None:
+    box = connect()
+    try:
+        folder = os.getenv("GMAIL_FOLDER", "INBOX") or "INBOX"
+        status, data = box.status(folder, "(MESSAGES UNSEEN)")
+        if status != "OK":
+            sys.exit(f"status folder gagal: {status}")
+        detail = data[0].decode() if data and data[0] else folder
+        print("login IMAP OK")
+        print(f"folder: {detail}")
+    finally:
+        try:
+            box.logout()
+        except Exception:
+            pass
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--subject", help="filter subjek, misal 'verify'")
@@ -136,7 +153,14 @@ def main() -> None:
     wait.add_argument("--timeout", type=int, default=300)
     wait.add_argument("--interval", type=int, default=10)
 
+    selftest = sub.add_parser("selftest", help="cek login IMAP tanpa menampilkan isi email")
+    selftest.set_defaults(command="selftest")
+
     args = parser.parse_args()
+
+    if args.command == "selftest":
+        cmd_selftest(args)
+        return
 
     if args.command == "wait":
         deadline = time.time() + args.timeout

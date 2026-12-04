@@ -31,10 +31,14 @@ shell.
 ```bash
 ./venv/bin/python setenv.py status
 ./venv/bin/python setenv.py fill
+./venv/bin/python setenv.py fill --only gmail
+./venv/bin/python setenv.py fill --only x
+./venv/bin/python setenv.py fill --only wallet
 ```
 
 `fill` menanyakan satu per satu; tekan Enter untuk mempertahankan nilai lama.
-Field rahasia tidak ditampilkan saat diketik.
+Field rahasia tidak ditampilkan saat diketik. `--only` membatasi ke satu grup
+(`gmail`, `x`, `wallet`) atau satu field tertentu.
 
 ## wallet.py
 
@@ -56,13 +60,15 @@ mengirim.
 Butuh App Password Gmail (akun harus punya 2-Step Verification aktif):
 
 ```bash
+./venv/bin/python mailbox.py selftest
 ./venv/bin/python mailbox.py --subject verify
 ./venv/bin/python mailbox.py --subject verify --json
 ./venv/bin/python mailbox.py wait --subject verify --timeout 300
 ```
 
-Mencetak subjek, pengirim, kode 4-8 digit, dan tautan pertama. `wait` memantau
-kotak masuk sampai email cocok muncul.
+`selftest` hanya memastikan login berhasil dan mencetak jumlah pesan; isi email
+tidak ditampilkan. Perintah lain mencetak subjek, pengirim, kode 4-8 digit, dan
+tautan pertama. `wait` memantau kotak masuk sampai email cocok muncul.
 
 ## x_client.py
 

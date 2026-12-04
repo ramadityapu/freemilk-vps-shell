@@ -17,6 +17,26 @@ FIELDS = [
     ("X_CT0", "Cookie ct0 X", True),
 ]
 
+GROUPS = {
+    "wallet": ["RPC_URL"],
+    "gmail": ["GMAIL_USER", "GMAIL_APP_PASSWORD"],
+    "x": ["X_AUTH_TOKEN", "X_CT0"],
+}
+
+
+def select_fields(only: str):
+    if not only:
+        return FIELDS
+    wanted = set()
+    for part in only.split(","):
+        part = part.strip().lower()
+        wanted.update(GROUPS.get(part, [part.upper()]))
+    fields = [field for field in FIELDS if field[0] in wanted]
+    unknown = wanted - {field[0] for field in fields}
+    if unknown:
+        sys.exit(f"Field tidak dikenal: {', '.join(sorted(unknown))}")
+    return fields
+
 
 def read_env() -> dict:
     values = {}
@@ -57,10 +77,10 @@ def cmd_status(_args) -> None:
     print(f"\nizin .env: {mode}" + ("" if mode == "0o600" else "  (seharusnya 0o600)"))
 
 
-def cmd_fill(_args) -> None:
+def cmd_fill(args) -> None:
     values = read_env()
     print("Tekan Enter untuk mempertahankan nilai yang sudah ada.\n")
-    for key, label, secret in FIELDS:
+    for key, label, secret in select_fields(args.only):
         current = values.get(key, "")
         hint = f" [terisi, {len(current)} karakter]" if current and secret else (f" [{current}]" if current else "")
         try:
@@ -81,7 +101,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("status", help="lihat field mana yang sudah terisi").set_defaults(func=cmd_status)
-    sub.add_parser("fill", help="isi .env secara interaktif").set_defaults(func=cmd_fill)
+    fill = sub.add_parser("fill", help="isi .env secara interaktif")
+    fill.add_argument("--only", help="batasi ke grup atau field: gmail, x, wallet, RPC_URL, ...")
+    fill.set_defaults(func=cmd_fill)
     args = parser.parse_args()
     args.func(args)
 
