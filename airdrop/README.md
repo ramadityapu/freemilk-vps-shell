@@ -90,9 +90,14 @@ Ambil `auth_token` dan `ct0` dari DevTools, Application, Cookies, `x.com`,
 lalu isi `X_AUTH_TOKEN` dan `X_CT0` di `.env`.
 
 ```bash
-./venv/bin/python x_client.py whoami
-./venv/bin/python x_client.py post "halo"
+airdrop x_client whoami
+airdrop x_client post "halo"
 ```
+
+`whoami` memanggil operasi GraphQL `Viewer` dengan query id yang dibaca dari
+bundle JS x.com dan di-cache di `.x-ops.json` selama sehari. Endpoint v1.1
+seperti `/i/api/1.1/account/settings.json` sudah tidak dipakai karena kini
+menjawab 404.
 
 Otomatisasi tindakan di X melanggar aturan mereka. Menjalankan sesi dari IP VPS
 sering memicu tantangan login, dan akun bisa dibatasi atau ditangguhkan. Pakai
