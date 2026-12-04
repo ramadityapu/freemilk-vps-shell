@@ -38,7 +38,21 @@ shell.
 
 `fill` menanyakan satu per satu; tekan Enter untuk mempertahankan nilai lama.
 Field rahasia tidak ditampilkan saat diketik. `--only` membatasi ke satu grup
-(`gmail`, `x`, `wallet`) atau satu field tertentu.
+(`gmail`, `x`, `wallet`) atau satu field tertentu. Untuk field yang bukan
+rahasia, `setenv.py set KUNCI NILAI` lebih cepat, misal `set RPC_URL https://...`.
+
+### Pembungkus `airdrop`
+
+Supaya tidak perlu `cd` dan menulis path venv setiap kali:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ramadityapu/freemilk-vps-shell/main/airdrop/airdrop.sh \
+  -o /usr/local/bin/airdrop && chmod +x /usr/local/bin/airdrop
+
+airdrop status
+airdrop wallet balance
+airdrop mailbox selftest
+```
 
 ## wallet.py
 
