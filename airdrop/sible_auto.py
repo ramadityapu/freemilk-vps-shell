@@ -92,15 +92,9 @@ async def main() -> None:
                 d = (bd.get("data") or {}) or d
                 ses = d.get("session") or ses
 
-        for i in range(5):
-            if d.get("aiAdsWatched", 0) >= 3 or not d.get("canWatchAd"):
-                break
-            st, bd = await call("/mining/ad", "POST")
-            log("IKLAN:", i + 1, st)
-            await asyncio.sleep(35)
-            st2, b2 = await call("/mining/status")
-            if st2 < 400:
-                d = b2.get("data") or d
+        # Iklan tidak disentuh: hanya klaim dan mulai sesi ulang.
+        log("IKLAN: dilewati (tidak otomatis), ads", d.get("aiAdsWatched"),
+            "boost", d.get("aiBoostPct"), "%")
 
         if d.get("canClaim") and float(d.get("claimableAmount") or 0) > 0:
             st, bd = await call("/mining/claim", "POST")
