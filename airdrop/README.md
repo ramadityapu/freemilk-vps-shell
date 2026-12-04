@@ -19,6 +19,19 @@ cp env.example .env && chmod 600 .env
 `wallet.py new` membuat private key, menulisnya ke `.env`, dan hanya mencetak
 address. Key-nya tidak pernah tampil di terminal.
 
+## setenv.py
+
+Mengisi `.env` secara interaktif, jadi nilai rahasia tidak masuk ke riwayat
+shell.
+
+```bash
+./venv/bin/python setenv.py status
+./venv/bin/python setenv.py fill
+```
+
+`fill` menanyakan satu per satu; tekan Enter untuk mempertahankan nilai lama.
+Field rahasia tidak ditampilkan saat diketik.
+
 ## wallet.py
 
 ```bash

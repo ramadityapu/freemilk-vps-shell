@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Isi .env secara interaktif tanpa meninggalkan rahasia di riwayat shell."""
+import argparse
+import getpass
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+ENV = ROOT / ".env"
+
+FIELDS = [
+    ("RPC_URL", "RPC testnet (misal https://sepolia.base.org)", False),
+    ("GMAIL_USER", "Alamat Gmail", False),
+    ("GMAIL_APP_PASSWORD", "App Password Gmail, 16 karakter", True),
+    ("X_AUTH_TOKEN", "Cookie auth_token X", True),
+    ("X_CT0", "Cookie ct0 X", True),
+]
+
+
+def read_env() -> dict:
+    values = {}
+    if ENV.exists():
+        for line in ENV.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, _, value = line.partition("=")
+                values[key.strip()] = value
+    return values
+
+
+def write_env(values: dict) -> None:
+    order = ["PK"] + [name for name, _, _ in FIELDS] + ["GMAIL_FOLDER"]
+    lines = [f"{key}={values[key]}" for key in order if key in values]
+    for key, value in values.items():
+        if key not in order:
+            lines.append(f"{key}={value}")
+    tmp = ENV.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    os.chmod(tmp, 0o600)
+    tmp.replace(ENV)
+
+
+def cmd_status(_args) -> None:
+    values = read_env()
+    if not ENV.exists():
+        sys.exit(f"{ENV} belum ada. Jalankan dulu: cp env.example .env")
+    for key, label, secret in [("PK", "Private key wallet", True)] + FIELDS:
+        value = values.get(key, "")
+        if not value:
+            state = "kosong"
+        elif secret:
+            state = f"terisi ({len(value)} karakter)"
+        else:
+            state = value
+        print(f"{key:<20} {state}")
+    mode = oct(ENV.stat().st_mode & 0o777)
+    print(f"\nizin .env: {mode}" + ("" if mode == "0o600" else "  (seharusnya 0o600)"))
+
+
+def cmd_fill(_args) -> None:
+    values = read_env()
+    print("Tekan Enter untuk mempertahankan nilai yang sudah ada.\n")
+    for key, label, secret in FIELDS:
+        current = values.get(key, "")
+        hint = f" [terisi, {len(current)} karakter]" if current and secret else (f" [{current}]" if current else "")
+        try:
+            answer = getpass.getpass(f"{label}{hint}: ") if secret else input(f"{label}{hint}: ")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            sys.exit("Dibatalkan.")
+        answer = answer.strip()
+        if answer:
+            values[key] = answer
+    if "GMAIL_FOLDER" not in values:
+        values["GMAIL_FOLDER"] = "INBOX"
+    write_env(values)
+    print("\n.env diperbarui, izin 600.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("status", help="lihat field mana yang sudah terisi").set_defaults(func=cmd_status)
+    sub.add_parser("fill", help="isi .env secara interaktif").set_defaults(func=cmd_fill)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
