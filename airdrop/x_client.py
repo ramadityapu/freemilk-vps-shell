@@ -56,6 +56,15 @@ def headers() -> dict:
     }
 
 
+def page_headers() -> dict:
+    """Halaman HTML x.com menolak header Authorization; cukup cookie."""
+    jar = cookie_values()
+    return {
+        "cookie": f"auth_token={jar['auth_token']}; ct0={jar['ct0']}",
+        "user-agent": UA,
+    }
+
+
 def fail_if_blocked(response) -> None:
     if response.status_code in (401, 403):
         sys.exit(f"Cookie ditolak ({response.status_code}). Perbarui auth_token dan ct0.")
@@ -71,7 +80,7 @@ def operations(force: bool = False) -> dict:
         except Exception:
             pass
 
-    page = requests.get("https://x.com/home", headers=headers(), timeout=30)
+    page = requests.get("https://x.com/home", headers=page_headers(), timeout=30)
     fail_if_blocked(page)
     ops = {}
     for url in sorted(set(BUNDLE_RE.findall(page.text))):
