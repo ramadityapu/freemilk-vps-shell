@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Wallet burner: baca private key dari .env, cek saldo, kirim transaksi."""
 import argparse
+import getpass
 import json
 import os
 import sys
@@ -59,6 +60,21 @@ def cmd_new(_args) -> None:
     print(f"address: {account.address}")
     print("Private key tidak dicetak. Untuk mengimpornya ke MetaMask:")
     print("  ./venv/bin/python wallet.py show-key")
+
+
+def cmd_import(_args) -> None:
+    print("Tempel private key wallet milikmu. Tidak akan tampil saat diketik dan tidak masuk riwayat shell.")
+    key = getpass.getpass("private key: ").strip()
+    if not key:
+        sys.exit("Dibatalkan.")
+    if not key.startswith("0x"):
+        key = "0x" + key
+    try:
+        account = Account.from_key(key)
+    except Exception as exc:
+        sys.exit(f"Private key tidak valid: {exc}")
+    write_env("PK", account.key.hex())
+    print(f"PK diimpor dan ditulis ke .env (izin 600).\naddress: {account.address}")
 
 
 def cmd_address(_args) -> None:
@@ -146,6 +162,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("new", help="buat wallet baru dan tulis PK ke .env").set_defaults(func=cmd_new)
+    sub.add_parser("import", help="impor private key yang sudah ada").set_defaults(func=cmd_import)
     sub.add_parser("address", help="cetak address").set_defaults(func=cmd_address)
     sub.add_parser("show-key", help="cetak private key (untuk impor)").set_defaults(func=cmd_show_key)
 

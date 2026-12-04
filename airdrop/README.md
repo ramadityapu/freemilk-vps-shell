@@ -13,11 +13,15 @@ cd /opt/airdrop
 python3 -m venv venv
 ./venv/bin/pip install -q -r requirements.txt
 cp env.example .env && chmod 600 .env
-./venv/bin/python wallet.py new
+./venv/bin/python wallet.py import
 ```
 
-`wallet.py new` membuat private key, menulisnya ke `.env`, dan hanya mencetak
-address. Key-nya tidak pernah tampil di terminal.
+`wallet.py import` meminta private key milikmu lewat prompt tersembunyi,
+memvalidasinya, dan menuliskannya ke `.env`. Key tidak tampil di layar, tidak
+masuk riwayat shell, dan hanya mencetak address hasil impor.
+
+Kalau memang butuh wallet baru, `wallet.py new` membuatnya dan hanya mencetak
+address.
 
 ## setenv.py
 
@@ -35,6 +39,7 @@ Field rahasia tidak ditampilkan saat diketik.
 ## wallet.py
 
 ```bash
+./venv/bin/python wallet.py import      # pakai key milikmu sendiri
 ./venv/bin/python wallet.py address
 ./venv/bin/python wallet.py balance
 ./venv/bin/python wallet.py send --to 0x... --value 0.01 --dry-run
