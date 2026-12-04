@@ -97,6 +97,19 @@ def cmd_fill(args) -> None:
     print("\n.env diperbarui, izin 600.")
 
 
+SECRET_KEYS = {name for name, _, secret in FIELDS if secret} | {"PK"}
+
+
+def cmd_set(args) -> None:
+    key = args.key.strip().upper()
+    if key in SECRET_KEYS:
+        sys.exit(f"{key} bersifat rahasia, tidak bisa diisi lewat argumen. Pakai: setenv.py fill --only ...")
+    values = read_env()
+    values[key] = args.value.strip()
+    write_env(values)
+    print(f"{key}={values[key]} ditulis ke .env (izin 600).")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command")
@@ -104,7 +117,14 @@ def main() -> None:
     fill = sub.add_parser("fill", help="isi .env secara interaktif")
     fill.add_argument("--only", help="batasi ke grup atau field: gmail, x, wallet, RPC_URL, ...")
     fill.set_defaults(func=cmd_fill)
+    setter = sub.add_parser("set", help="set satu field non-rahasia, misal RPC_URL atau GMAIL_USER")
+    setter.add_argument("key")
+    setter.add_argument("value")
+    setter.set_defaults(func=cmd_set)
     args = parser.parse_args()
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return
     args.func(args)
 
 

@@ -27,8 +27,28 @@ def connect() -> imaplib.IMAP4_SSL:
     password = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
     if not user or not password:
         sys.exit("GMAIL_USER dan GMAIL_APP_PASSWORD belum diisi di .env")
+    if not user.endswith("@gmail.com"):
+        sys.exit(
+            f"GMAIL_USER '{user}' tidak berakhiran @gmail.com. "
+            "Periksa salah ketik domainnya, atau pakai alamat lengkap untuk Google Workspace."
+        )
     box = imaplib.IMAP4_SSL("imap.gmail.com", 993)
-    box.login(user, password)
+    try:
+        box.login(user, password)
+    except imaplib.IMAP4.error as exc:
+        message = str(exc)
+        hint = [
+            "",
+            "Login IMAP ditolak. Periksa:",
+            "  - App Password 16 karakter dari myaccount.google.com/apppasswords,",
+            "    bukan password akun Google;",
+            "  - 2-Step Verification aktif di akun itu;",
+            "  - alamat email sudah benar;",
+            "  - IMAP tidak dinonaktifkan di Gmail, Settings, Forwarding and POP/IMAP.",
+            "",
+            f"Pesan server: {message}",
+        ]
+        sys.exit("\n".join(hint))
     box.select(os.getenv("GMAIL_FOLDER", "INBOX"))
     return box
 
