@@ -71,6 +71,7 @@ websockify --web /usr/share/novnc 127.0.0.1:6080 127.0.0.1:5900 &
 sleep 1
 "\$CHROME" --user-data-dir="\$PROFILE" --no-sandbox --disable-dev-shm-usage \\
   --disable-blink-features=AutomationControlled --no-first-run --no-default-browser-check \\
+  --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 \\
   --window-size=1440,930 --window-position=0,0 --lang=id-ID \\
   "https://accounts.google.com/AddSession?continue=https://web.sible.network/login" &
 wait -n
