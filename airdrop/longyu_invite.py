@@ -40,8 +40,10 @@ async def dismiss(page) -> None:
 
 async def send_post(popup) -> None:
     box = popup.locator('[data-testid="tweetTextarea_0"]')
-    if await box.count() == 0:
-        print("  popup: kotak tweet tidak ada", popup.url[:100], flush=True)
+    try:
+        await box.first.wait_for(state="visible", timeout=30000)
+    except Exception:
+        print("  popup: kotak tweet tidak muncul", popup.url[:100], flush=True)
         return
     text = await box.first.inner_text()
     print("  popup: teks terisi:", re.sub(r"\s+", " ", text)[:120], flush=True)
