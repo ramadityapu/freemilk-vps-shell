@@ -1,69 +1,52 @@
 #!/usr/bin/env python3
-"""Orkestrator testnet harian — menjalankan script-script yang sudah TERBUKTI
-di /opt/airdrop secara berurutan. Jalankan di VPS:
+"""Fail-closed plan for the Nilly, Kgiwa, and Gama testnet tasks.
 
-    xvfb-run -a /opt/airdrop/venv/bin/python /opt/airdrop/testnet_run.py [--only nilly,kgiwa,gama]
-
-Yang SUDAH punya script terbukti:
-- nilly: create KUCHING (jika belum) + buy top-3 graduated   -> nilly_create.py / nilly_grad.py / nilly_buy*.py
-- kgiwa: create + buy top-3 market                           -> k1.py & lanjutannya (pola CDP + signer)
-- gama:  create + buy top-3 tiles + firing claim             -> r-series (r10-r17)
-
-Yang BELUM (butuh pemetaan dulu — jalankan dmap.py): ammora, rome, moralume.
-Yang SKIP sesuai instruksi: tzer0 (pad closed), numen.
-Acepyr: jalankan via box (Turnstile) — bukan file script.
+The old VPS references were not valid task runners: nilly_grad.py only opened
+Nilly's Graduated filter, k1.py was a read-only Kgiwa page probe, and r16.py
+opened Nilly's token-launch form rather than Gama. This file therefore never
+launches them. Keep it as a plan until verified runners are added here.
 """
-import subprocess
-import sys
-import time
+import argparse
 
-VENV = "/opt/airdrop/venv/bin/python"
-DIR = "/opt/airdrop"
+TASKS = {
+    "nilly": "verify existing KUCHING; buy the top 3 Graduated tokens for 0.001 ETH each",
+    "kgiwa": "verify existing KUCHING; buy the top 3 Market tokens for 0.001 ETH each",
+    "gama": "verify existing KUCHING; buy the top 3 Tiles sorted new for 0.001 ETH each; check firing",
+}
 
-# (nama, [urutan script], catatan)
-JOBS = {
-    "nilly": [
-        ("nilly_grad.py", "buy top-3 tab graduated (KUCHING sudah ada — jangan create duplikat)"),
-    ],
-    "kgiwa": [
-        ("k1.py", "cek state launchpad (buat/buy mengikuti pola 5 Des: JKY/BEBECA/KLAKA)"),
-    ],
-    "gama": [
-        ("r16.py", "buy top-3 tiles sort=new + cek firing"),
-    ],
+BLOCKERS = {
+    "nilly": "the inspected VPS nilly_grad.py only selects the Graduated filter; it does not buy",
+    "kgiwa": "the inspected VPS k1.py only reads the Kgiwa page; it does not create or buy",
+    "gama": "the inspected VPS r16.py opens Nilly's launch form; it is not a Gama runner",
 }
 
 
-def run(script, note):
-    print(f"\n=== {script} — {note}")
-    t0 = time.time()
-    r = subprocess.run(["xvfb-run", "-a", VENV, "-u", f"{DIR}/{script}"],
-                       capture_output=True, text=True, timeout=900, cwd=DIR)
-    out = (r.stdout or "") + (r.stderr or "")
-    tail = "\n".join(out.strip().splitlines()[-6:])
-    print(tail)
-    print(f"--- selesai dalam {time.time()-t0:.0f}s, exit {r.returncode}")
-    return r.returncode == 0
-
-
 def main():
-    only = None
-    for a in sys.argv[1:]:
-        if a.startswith("--only="):
-            only = set(a.split("=", 1)[1].split(","))
-    for name, steps in JOBS.items():
-        if only and name not in only:
-            continue
-        print(f"\n########## {name.upper()} ##########")
-        for script, note in steps:
-            try:
-                run(script, note)
-            except subprocess.TimeoutExpired:
-                print(f"{script}: TIMEOUT (lewat 900s) — cek log manual")
-            except FileNotFoundError:
-                print(f"{script}: FILE TIDAK ADA di {DIR}")
-    print("\nSelesai. Belum termasuk: ammora/rome/moralume (jalankan dmap.py dulu untuk pemetaan), acepyr (via box).")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", help="comma-separated task names: nilly,kgiwa,gama")
+    parser.add_argument("--execute", action="store_true",
+                        help="refuse until verified task runners are configured")
+    args = parser.parse_args()
+
+    selected = set(args.only.split(",")) if args.only else set(TASKS)
+    unknown = selected - set(TASKS)
+    if unknown:
+        parser.error(f"unknown task(s): {', '.join(sorted(unknown))}")
+
+    print("PLAN ONLY — no browser opened and no transactions sent")
+    for name in TASKS:
+        if name in selected:
+            print(f"{name}: {TASKS[name]}")
+
+    if args.execute:
+        print("REFUSED: no verified runner is configured for the selected tasks.")
+        for name in TASKS:
+            if name in selected:
+                print(f"{name}: {BLOCKERS[name]}")
+        return 2
+    print("Use --execute only after verified, project-contained runners replace these stale VPS references.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,4 +1,8 @@
-# Playbook pribadi: berisi email, alamat wallet, dan URL live view. Repo ini publik.
+# Keep private Claude files ignored; publish only the reviewed airdrop skill.
 .claude/
+!.claude/
+!.claude/skills/
+!.claude/skills/airdrop-playbook/
+!.claude/skills/airdrop-playbook/SKILL.md
 # Tangkapan layar game (besar, tidak perlu di repo)
 airdrop/shots/

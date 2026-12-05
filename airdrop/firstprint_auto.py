@@ -1,104 +1,156 @@
 #!/usr/bin/env python3
-"""Firstprint daily: klaim daily streak + 2 prediksi bebas 50 pts di Trending.
+"""Firstprint daily: claim streak + two 50-pt Trending predictions.
 
-Jalan di VPS, browser Chromium lewat CDP 9222 (sesi login sudah tersimpan di profil).
-Pemakaian: xvfb-run -a /opt/airdrop/venv/bin/python /opt/airdrop/firstprint_auto.py
-
-Alur yang terbukti (5 Des):
-- Daily streak: klik `Claim +200` (button[data-action=claim]); kalau modal backdrop
-  menutupi, buang dulu: document.querySelector('.modal-backdrop, #modal-root .backdrop')?.remove()
-- Prediksi: buka halaman market, klik rung outcome (mouse.click di bbox tengah —
-  event sungguhan, bukan element.click), panel stake muncul inline, isi jumlah
-  (mouse click input + Ctrl+A + ketik, atau locator.fill), klik `Predict <out> for <n> pts`.
+No browser actions happen by default. Add --execute only after reviewing the
+markets and accepting that the script will submit two Down predictions.
+Run on the VPS with the logged-in Chromium profile and CDP on port 9222.
 """
-import time
+import argparse
+import re
 from playwright.sync_api import sync_playwright
 
 CDP = "http://127.0.0.1:9222"
 BASE = "https://firstprint.fun/app"
 PTS = 50
+OUTCOME = "Down"
 
 
-def wait_page(ctx, url_part, timeout_s=30):
-    pg = [q for q in ctx.pages if url_part in q.url]
-    return pg[0] if pg else None
+def trending_markets(pg):
+    return pg.evaluate("""() => [...document.querySelectorAll('section.feat')]
+        .map(s => ({
+            name: (s.querySelector('h2') || {}).innerText?.trim() || '',
+            href: s.getAttribute('data-feat-href') || ''
+        }))
+        .filter(m => m.name && m.href)""")
+
+
+def click_center(pg, locator):
+    locator.scroll_into_view_if_needed()
+    box = locator.bounding_box()
+    if not box or box["width"] <= 0 or box["height"] <= 0:
+        return False
+    pg.mouse.click(box["x"] + box["width"] / 2,
+                   box["y"] + box["height"] / 2)
+    return True
 
 
 def claim_streak(pg):
     pg.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
     pg.wait_for_timeout(5000)
-    # buang modal yang menutupi
     pg.evaluate("""() => {
-        const d = document.querySelector('.modal-backdrop, #modal-root .backdrop');
-        if (d) d.remove();
+        const backdrop = document.querySelector('.modal-backdrop, #modal-root .backdrop');
+        if (backdrop) backdrop.remove();
     }""")
-    # cari tombol claim streak
-    btn = pg.evaluate("""() => {
-        const e = [...document.querySelectorAll('button')].find(e =>
-            /claim/i.test(e.innerText) && /streak|\\+200|daily/i.test(e.getAttribute('aria-label') || '') ||
-            e.getAttribute('data-action') === 'claim');
-        if (!e) return null;
+    button = pg.evaluate("""() => {
+        const buttons = [...document.querySelectorAll('button')];
+        const e = buttons.find(b => b.getAttribute('data-action') === 'claim') ||
+          buttons.find(b => /claim/i.test(b.innerText || '') &&
+            /streak|\\+200|daily/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.innerText || '')));
+        if (!e || e.disabled) return null;
+        e.scrollIntoView({block: 'center'});
         const r = e.getBoundingClientRect();
-        return {x: r.x + r.width / 2, y: r.y + r.height / 2, dis: e.disabled};
+        return {x: r.x + r.width / 2, y: r.y + r.height / 2};
     }""")
-    if not btn or btn.get("dis"):
-        print("STREAK: tidak ada tombol claim (mungkin sudah diklaim)")
+    if not button:
+        print("STREAK: no visible claim button; skipped (may already be claimed)")
         return False
-    pg.mouse.click(btn["x"], btn["y"])
+    pg.mouse.click(button["x"], button["y"])
     pg.wait_for_timeout(3000)
-    print("STREAK: diklaim")
+    print("STREAK: claim button clicked; verify the streak status in the app")
     return True
 
 
-def predict(pg, sym, outcome):
-    """Satu prediksi 50 pts di market `sym` dengan outcome tertentu."""
-    href = pg.evaluate("""(s) => {
-        const sec = [...document.querySelectorAll('section.feat')].find(s2 =>
-            (s2.querySelector('h2')||{}).innerText === s);
-        return sec ? sec.getAttribute('data-feat-href') : null;
-    }""", sym)
-    if not href:
-        print(f"PREDICT {sym}: market tidak ada di Trending")
+def stake_input(pg):
+    fields = pg.locator("input[type='text']:visible")
+    for i in range(fields.count()):
+        field = fields.nth(i)
+        placeholder = (field.get_attribute("placeholder") or "").strip().lower()
+        if "search" not in placeholder:
+            return field
+    return None
+
+
+def predict(pg, market, outcome):
+    name = market["name"]
+    href = market["href"]
+    url = f"{BASE}/{href.lstrip('/')}"
+    pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+    pg.wait_for_timeout(6000)
+
+    rung = None
+    rungs = pg.locator(".rung")
+    for i in range(rungs.count()):
+        candidate = rungs.nth(i)
+        label = candidate.inner_text().strip().splitlines()[0].strip()
+        if label.casefold() == outcome.casefold():
+            rung = candidate
+            break
+    if rung is None or not click_center(pg, rung):
+        print(f"PREDICT {name}: outcome {outcome} not selectable")
         return False
-    pg.goto(BASE + href, wait_until="domcontentloaded", timeout=60000)
-    pg.wait_for_timeout(7000)
+
     try:
-        pg.locator(".rung", has_text=outcome).first.click(timeout=15000)
-        pg.wait_for_timeout(1500)
-        inp = pg.locator('input[type="text"]').last  # bukan input pencarian
-        inp.fill(str(PTS))
-        pg.wait_for_timeout(1500)
-        btn = pg.locator("button", has_text=f"Predict").last
-        btn.scroll_into_view_if_needed()
-        btn.click(timeout=15000)
-        pg.wait_for_timeout(5000)
-        print(f"PREDICT {sym} {outcome}: dikirim")
-        return True
-    except Exception as e:
-        print(f"PREDICT {sym} ERR: {str(e)[:140]}")
+        pg.wait_for_function("""() => [...document.querySelectorAll('input[type="text"]')]
+            .some(i => i.getClientRects().length && !/search/i.test(i.placeholder || ''))""",
+            timeout=10000)
+    except Exception:
+        print(f"PREDICT {name}: stake input did not appear after selecting {outcome}")
         return False
+
+    field = stake_input(pg)
+    if field is None:
+        print(f"PREDICT {name}: visible stake input not found")
+        return False
+    field.fill(str(PTS))
+    if field.input_value().strip() != str(PTS):
+        print(f"PREDICT {name}: stake amount was not accepted")
+        return False
+
+    submit = pg.get_by_role(
+        "button",
+        name=re.compile(rf"Predict\s+{re.escape(outcome)}\s+for\s+{PTS}\s*pts", re.I),
+    ).last
+    if submit.count() == 0:
+        print(f"PREDICT {name}: submit button not found")
+        return False
+    if not click_center(pg, submit):
+        print(f"PREDICT {name}: submit button is not visible")
+        return False
+    pg.wait_for_timeout(2500)
+    print(f"PREDICT {name} {outcome} {PTS} pts: submit clicked; verify in the app")
+    return True
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--execute", action="store_true",
+                        help="claim the streak and submit two 50-pt Down predictions")
+    args = parser.parse_args()
+    if not args.execute:
+        print("DRY RUN: no browser opened and no actions submitted.")
+        print(f"Planned: streak claim, then two {PTS}-pt {OUTCOME} predictions on the first two Trending markets.")
+        print("Review the script and add --execute to perform these actions.")
+        return
+
     with sync_playwright() as p:
-        b = p.chromium.connect_over_cdp(CDP)
-        ctx = b.contexts[0]
-        pg = ctx.new_page()
-        claim_streak(pg)
-        # 2 prediksi bebas di Trending: ambil 2 market teratas, outcome Down
-        pg.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
-        pg.wait_for_timeout(5000)
-        syms = pg.evaluate("""() => [...document.querySelectorAll('section.feat h2')]
-            .map(e => e.innerText.trim()).slice(0, 2)""")
-        outcomes = ["Down", "Down"]
-        n = 0
-        for sym, out in zip(syms, outcomes):
+        browser = p.chromium.connect_over_cdp(CDP)
+        context = browser.contexts[0]
+        page = context.new_page()
+        claim_streak(page)
+        page.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(5000)
+        markets = trending_markets(page)[:2]
+        print("TRENDING:", [market["name"] for market in markets])
+        if len(markets) < 2:
+            print("SELESAI: fewer than two Trending markets were found")
+            return
+        clicked = 0
+        for market in markets:
             try:
-                if predict(pg, sym, out):
-                    n += 1
-            except Exception as e:
-                print(f"PREDICT {sym} ERR: {str(e)[:120]}")
-        print(f"SELESAI: {n} prediksi terkirim")
+                clicked += bool(predict(page, market, OUTCOME))
+            except Exception as exc:
+                print(f"PREDICT {market['name']} ERR: {str(exc)[:160]}")
+        print(f"SELESAI: {clicked} prediction submit button(s) clicked; verify status in Firstprint")
 
 
 if __name__ == "__main__":

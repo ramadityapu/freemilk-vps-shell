@@ -111,21 +111,23 @@ dengan sadar risiko itu. Jangan pernah menaruh cookie ini di mesin bersama:
 
 ## Script harian & testnet (CDP, butuh browser `vps-vnc` hidup)
 
-Semua dijalankan dari VPS lewat Chromium yang dikendalikan CDP 9222
-(`xvfb-run -a ./venv/bin/python <script>`):
+Script CDP memakai Chromium yang dikendalikan lewat port 9222. Aksi bersifat
+opt-in: `firstprint_auto.py` dan `zentra_auto.py` hanya menampilkan rencana
+default; tambahkan `--execute` setelah memeriksa aksinya.
 
-| Script | Fungsi |
+| Script | Fungsi / status |
 |---|---|
 | `longyu_auto.py` | LONGYU: mulai mining bila mati, klaim bila terbuka, cek task |
 | `sible_auto.py` + timer 8 jam | Sible: mulai sesi + klaim (iklan booster manual) |
 | `dialectica_watch.sh` + timer 15 menit | Dialectica: coba jawab saat platform buka slot |
-| `firstprint_auto.py` | Firstprint: klaim daily streak + 2 prediksi 50 pts di Trending |
-| `zentra_auto.py` | Zentra: klik `Open link` tiap task, `Claim XP`/`Verify`, laporan XP |
-| `testnet_run.py` | Orkestrator testnet: menjalankan nilly/kgiwa/gama berurutan (`--only=nilly,kgiwa,gama` untuk memilih) |
-| `bot_token.txt` | Token provance untuk API botany (diperbarui otomatis oleh `btok3.py`) |
+| `firstprint_auto.py` | Default dry-run; `--execute` klaim streak dan submit dua prediksi Down × 50 pts pada market Trending teratas |
+| `zentra_auto.py` | Default dry-run; `--execute` proses tombol `Open link`, `Claim XP`, dan `Verify`; transaksi Canton tidak termasuk |
+| `testnet_run.py` | Plan-only; menolak `--execute` sampai Nilly/Kgiwa/Gama runners tervalidasi dan disimpan di project |
+| `bot_token.txt` | Token provance untuk API botany (diperbarui otomatis oleh `btok3.py`; jangan commit) |
 
-Script one-off yang sudah terbukti tetap ada di folder ini (`nilly_*`, `k1.py`,
-`r10-r17`, `fp_*`, `tz_*`); `testnet_run.py` memanggil yang aman diulang.
+Script VPS one-off yang ada di `/opt/airdrop` tidak otomatis menjadi bagian repo
+ini. Tiga referensi lama di `testnet_run.py` telah diperiksa dan tidak melakukan
+tugas yang dijanjikan, jadi orchestrator sengaja fail-closed.
 
 ## Pemetaan testnet baru (ammora, rome, moralume)
 
@@ -133,7 +135,7 @@ Script one-off yang sudah terbukti tetap ada di folder ini (`nilly_*`, `k1.py`,
 xvfb-run -a ./venv/bin/python dmap.py ammora rome moralume
 ```
 
-`dmap.py` membuka tiap situs di browser CDP, merekam semua request API/XHR,
-dan menyimpannya ke `dmap/<nama>.json`. Isi konstanta kontrak/endpoint dari
-hasil itu ke `ammora_auto.py` / `rome_auto.py` sebelum dieksekusi (keduanya
-masih kerangka, transaksi nyata belum kirim).
+`dmap.py` membuka tiap situs di browser CDP, merekam request API/XHR yang terlihat,
+dan menyimpannya ke `dmap/<nama>.json`; jangan klik tombol transaksi saat memetakan.
+`ammora_auto.py` dan `rome_auto.py` masih kerangka, dan belum ada runner Moralume.
+Isi serta verifikasi endpoint/kontrak sebelum menambahkan transaksi.
