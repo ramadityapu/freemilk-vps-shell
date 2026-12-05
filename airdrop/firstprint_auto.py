@@ -61,49 +61,22 @@ def predict(pg, sym, outcome):
         print(f"PREDICT {sym}: market tidak ada di Trending")
         return False
     pg.goto(BASE + href, wait_until="domcontentloaded", timeout=60000)
-    pg.wait_for_timeout(6000)
-    # klik rung outcome (koordinat bbox → mouse asli)
-    r = pg.evaluate("""(o) => {
-        const e = [...document.querySelectorAll('.rung')].find(e =>
-            e.innerText.trim().startsWith(o));
-        if (!e) return null;
-        const r = e.getBoundingClientRect();
-        return {x: r.x + r.width / 2, y: r.y + r.height / 2};
-    }""", outcome)
-    if not r:
-        print(f"PREDICT {sym}: outcome {outcome} tidak ada")
+    pg.wait_for_timeout(7000)
+    try:
+        pg.locator(".rung", has_text=outcome).first.click(timeout=15000)
+        pg.wait_for_timeout(1500)
+        inp = pg.locator('input[placeholder="0.0"]').first
+        inp.fill(str(PTS))
+        pg.wait_for_timeout(1500)
+        btn = pg.locator("button", has_text=f"Predict").last
+        btn.scroll_into_view_if_needed()
+        btn.click(timeout=15000)
+        pg.wait_for_timeout(5000)
+        print(f"PREDICT {sym} {outcome}: dikirim")
+        return True
+    except Exception as e:
+        print(f"PREDICT {sym} ERR: {str(e)[:140]}")
         return False
-    pg.mouse.click(r["x"], r["y"])
-    pg.wait_for_timeout(1500)
-    # isi jumlah (input stake)
-    ib = pg.evaluate("""() => {
-        const i = [...document.querySelectorAll('input')].find(i => i.placeholder === '0.0');
-        if (!i) return null;
-        const r = i.getBoundingClientRect();
-        return {x: r.x + r.width / 2, y: r.y + r.height / 2};
-    }""")
-    if not ib:
-        print(f"PREDICT {sym}: input stake tidak muncul")
-        return False
-    pg.mouse.click(ib["x"], ib["y"])
-    pg.keyboard.press("Control+a")
-    pg.keyboard.type(str(PTS), delay=40)
-    pg.wait_for_timeout(1200)
-    # tombol Predict
-    pb = pg.evaluate("""(n) => {
-        const e = [...document.querySelectorAll('button')].find(e =>
-            /Predict/.test(e.innerText) && e.getBoundingClientRect().y > 600);
-        if (!e) return null;
-        const r = e.getBoundingClientRect();
-        return {x: r.x + r.width / 2, y: r.y + r.height / 2, dis: e.disabled};
-    }""", PTS)
-    if not pb or pb.get("dis"):
-        print(f"PREDICT {sym}: tombol Predict tidak aktif")
-        return False
-    pg.mouse.click(pb["x"], pb["y"])
-    pg.wait_for_timeout(4000)
-    print(f"PREDICT {sym} {outcome}: dikirim")
-    return True
 
 
 def main():
