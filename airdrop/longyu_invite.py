@@ -47,14 +47,13 @@ async def send_post(popup) -> None:
         return
     text = await box.first.inner_text()
     print("  popup: teks terisi:", re.sub(r"\s+", " ", text)[:120], flush=True)
-    for tid in ("tweetButton", "tweetButtonInline"):
-        btn = popup.locator(f'[data-testid="{tid}"]')
-        if await btn.count():
-            await btn.first.click(timeout=20000)
-            print("  popup: klik", tid, flush=True)
-            await popup.wait_for_timeout(6000)
-            return
-    print("  popup: tombol kirim tidak ada", flush=True)
+    btn = popup.locator('[data-testid="tweetButton"]')
+    if await btn.count():
+        await btn.first.click(timeout=20000)
+        print("  popup: klik tweetButton", flush=True)
+        await popup.wait_for_timeout(6000)
+        return
+    print("  popup: tweetButton tidak ada", flush=True)
 
 
 async def main() -> None:
