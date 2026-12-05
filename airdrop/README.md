@@ -103,3 +103,37 @@ Otomatisasi tindakan di X melanggar aturan mereka. Menjalankan sesi dari IP VPS
 sering memicu tantangan login, dan akun bisa dibatasi atau ditangguhkan. Pakai
 dengan sadar risiko itu. Jangan pernah menaruh cookie ini di mesin bersama:
 `auth_token` setara akses penuh ke akun.
+
+Otomatisasi tindakan di X melanggar aturan mereka. Menjalankan sesi dari IP VPS
+sering memicu tantangan login, dan akun bisa dibatasi atau ditangguhkan. Pakai
+dengan sadar risiko itu. Jangan pernah menaruh cookie ini di mesin bersama:
+`auth_token` setara akses penuh ke akun.
+
+## Script harian & testnet (CDP, butuh browser `vps-vnc` hidup)
+
+Semua dijalankan dari VPS lewat Chromium yang dikendalikan CDP 9222
+(`xvfb-run -a ./venv/bin/python <script>`):
+
+| Script | Fungsi |
+|---|---|
+| `longyu_auto.py` | LONGYU: mulai mining bila mati, klaim bila terbuka, cek task |
+| `sible_auto.py` + timer 8 jam | Sible: mulai sesi + klaim (iklan booster manual) |
+| `dialectica_watch.sh` + timer 15 menit | Dialectica: coba jawab saat platform buka slot |
+| `firstprint_auto.py` | Firstprint: klaim daily streak + 2 prediksi 50 pts di Trending |
+| `zentra_auto.py` | Zentra: klik `Open link` tiap task, `Claim XP`/`Verify`, laporan XP |
+| `testnet_run.py` | Orkestrator testnet: menjalankan nilly/kgiwa/gama berurutan (`--only=nilly,kgiwa,gama` untuk memilih) |
+| `bot_token.txt` | Token provance untuk API botany (diperbarui otomatis oleh `btok3.py`) |
+
+Script one-off yang sudah terbukti tetap ada di folder ini (`nilly_*`, `k1.py`,
+`r10-r17`, `fp_*`, `tz_*`); `testnet_run.py` memanggil yang aman diulang.
+
+## Pemetaan testnet baru (ammora, rome, moralume)
+
+```bash
+xvfb-run -a ./venv/bin/python dmap.py ammora rome moralume
+```
+
+`dmap.py` membuka tiap situs di browser CDP, merekam semua request API/XHR,
+dan menyimpannya ke `dmap/<nama>.json`. Isi konstanta kontrak/endpoint dari
+hasil itu ke `ammora_auto.py` / `rome_auto.py` sebelum dieksekusi (keduanya
+masih kerangka, transaksi nyata belum kirim).
