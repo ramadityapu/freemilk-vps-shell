@@ -65,7 +65,7 @@ def predict(pg, sym, outcome):
     try:
         pg.locator(".rung", has_text=outcome).first.click(timeout=15000)
         pg.wait_for_timeout(1500)
-        inp = pg.locator('input[placeholder="0.0"]').first
+        inp = pg.locator('input[type="text"]').last  # bukan input pencarian
         inp.fill(str(PTS))
         pg.wait_for_timeout(1500)
         btn = pg.locator("button", has_text=f"Predict").last
